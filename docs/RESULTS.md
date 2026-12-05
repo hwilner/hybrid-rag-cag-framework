@@ -66,6 +66,15 @@ Figure 11.1): Hybrid still does not beat RAG on F1 (*p* = 0.195), and RAG
 now beats CAG on F1 (*p* = 0.016). The conclusion of R1 is not an artefact
 of the unanswerable questions.
 
+![Full benchmark versus answerable subset, per arm.](figures/restricted_answerable_comparison.svg)
+
+*Figure R1: full set (n = 55, solid bars) versus the answerable subset
+(n = 21, hatched bars) for token-F1 and answer containment. Source:
+`../results/restricted_answerable.json`; regenerate with
+`python tools/make_restricted_figure.py`. Removing the unanswerable
+questions raises containment and lowers F1 by subset composition; the
+Hybrid–RAG ordering is unchanged.*
+
 ## R4. Fixing the reader fixes answering — and the machinery still does not pay (2026-11-16)
 
 Pre-registered reader reform (issue #7): identical arms, retrieval, prompts,
@@ -89,6 +98,14 @@ stays within noise in both eras.*
 different reader, restricted set — finding that the extra machinery does
 not pay for itself.
 
+![Reader reform on the answerable subset, per arm.](figures/reader_reform_comparison.svg)
+
+*Figure R2: BART-large (2026-09, solid bars) versus flan-t5-small
+(2026-11, hatched bars) on the answerable subset (n = 21). Source:
+`../results/instruct_reader_ablation.json`; regenerate with
+`python tools/make_reader_reform_figure.py`. Every arm improves with the
+instruction-tuned reader; the RAG–Hybrid gap stays within noise.*
+
 **New measured failure mode:** context dilution — on "What is the capital
 of France?" the flan reader answers "Paris" from the rank-1 document alone
 but "Tokyo" from the joined top-5 context (§12).
@@ -101,6 +118,8 @@ owner decision on corpus construction). These are recorded as NOT RUN in
 §12 and §13 rather than estimated. The repaired-benchmark analysis is
 pre-registered in
 [`BENCHMARK_REBUILD_PREREGISTRATION.md`](BENCHMARK_REBUILD_PREREGISTRATION.md),
-and `tools/run_repaired_ablation.py` now refuses an invalid candidate before
-loading any model, but no repaired-benchmark result exists. No ranking claim about the
-repaired benchmark is made anywhere in this repository.
+with the owner corpus-construction choice scoped in
+[`CORPUS_CONSTRUCTION_OPTIONS.md`](CORPUS_CONSTRUCTION_OPTIONS.md);
+`tools/run_repaired_ablation.py` now refuses an invalid candidate before
+loading any model, but no repaired-benchmark result exists. No ranking claim
+about the repaired benchmark is made anywhere in this repository.

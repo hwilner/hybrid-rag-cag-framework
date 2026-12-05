@@ -28,8 +28,10 @@ The scientific owner must choose one construction before compute is spent:
 1. a rebuilt corpus/question set covering the declared question types; or
 2. a declared subset of question types, written as the candidate benchmark.
 
-Automation does not make that decision. Whichever option is chosen, the
-candidate is a single JSON file:
+Automation does not make that decision. The trade-offs are laid out in
+[`CORPUS_CONSTRUCTION_OPTIONS.md`](CORPUS_CONSTRUCTION_OPTIONS.md), which is
+a decision aid, not a decision. Whichever option is chosen, the candidate is
+a single JSON file:
 
 ```json
 {"corpus": ["document text", "..."],
