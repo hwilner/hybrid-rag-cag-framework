@@ -892,3 +892,29 @@ the pre-registered repaired-benchmark tables in
 claim about a repaired benchmark is made anywhere in this repository. No numbers were
 measured, simulated, or estimated by this verification run — every figure above is
 quoted from committed artefacts or their byte-exact recomputation.
+
+## 15. Verification record (2026-12-25)
+
+Independent re-verification on a fresh `git clone` of `81174aa` — the head is unchanged
+since the 2026-12-05 figure-guard/corpus-options commit, and the open issue set is still
+exactly {#5}, so this run was verification-only. Environment: Python 3.12.12,
+pytest 9.2.0, numpy 2.2.5, pandas 2.3.2, scikit-learn 1.7.2, scipy 1.16.2,
+matplotlib 3.10.3, nltk 3.10.4; no torch, no transformers, no network-fetched data.
+
+| Check | Outcome |
+|---|---|
+| `python -m compileall -q src tests tools` | clean |
+| `pytest tests/ -q` | 83 passed, 1 skipped — the same count as the 2026-12-05 record at the same commit; the single skip is the transformers-dependent `test_metrics_calculator.py` module at collection |
+| `tools/check_integrity.py` | 5/5 ok in this real clone (the §13/§14 tarball-no-`.git` provenance artefact does not apply to a clone) |
+| `tools/check_benchmark_validity.py` | exit 1, VERDICT FAIL: 21/55 answerable (38.2%); easy 10/10, medium 10/10, hard 1/15, very_hard 0/20 — reproduces the §7 diagnosis and the committed `results/benchmark_validity.json` exactly; the gate still correctly refuses the committed benchmark, which is the defect issue #5 tracks |
+| Figure determinism | `tools/make_restricted_figure.py` and `tools/make_reader_reform_figure.py` regenerate `docs/figures/restricted_answerable_comparison.svg` (SHA-256 `2b943a0c…`) and `docs/figures/reader_reform_comparison.svg` (SHA-256 `02e0495d…`) byte-identically in a scratch copy of the tree |
+
+**What was NOT run.** Anything requiring torch/transformers, a model checkpoint,
+GPU-scale compute, or network-fetched data. Issue #5 is unchanged: the corpus rebuild
+(owner corpus-construction decision, scoped as options A–E in
+`docs/CORPUS_CONSTRUCTION_OPTIONS.md`) and the seeded ablation re-run (GPU-scale)
+remain deferred, the pre-registered repaired-benchmark tables in
+`docs/BENCHMARK_REBUILD_PREREGISTRATION.md` remain intentionally empty, and no ranking
+claim about a repaired benchmark is made anywhere in this repository. No numbers were
+measured, simulated, or estimated by this verification run — every figure above is
+quoted from committed artefacts or their byte-exact recomputation.
