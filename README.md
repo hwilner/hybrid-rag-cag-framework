@@ -4,6 +4,8 @@
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-1.9+-red.svg)](https://pytorch.org/)
 
+## Introduction
+
 An implemented hybrid retrieval-augmented / contrastive-answer-generation (RAG-CAG) pipeline for
 question answering — **and a measured negative result about it.**
 
@@ -17,9 +19,35 @@ selection, run end to end on a real 55-question benchmark with real models
 > F1 (0.2277) in under a second. The pipeline, the measurements, and the diagnosis of *why* are
 > all in this repository.
 
+The full academic introduction, with derivations, is
+[`docs/INTRODUCTION.md`](docs/INTRODUCTION.md); the 2026-09-29 retraction that
+frames this repository is in [`docs/INTEGRITY.md`](docs/INTEGRITY.md).
+
 ---
 
-## What this repository contains
+## Extended Introduction
+
+The zero-prerequisite companion to the introduction — the same argument, told
+for a reader with no retrieval or language-model background — is
+[`docs/EXTENDED_INTRODUCTION.md`](docs/EXTENDED_INTRODUCTION.md), with the
+concept figure at
+[`docs/figures/concept_figure.svg`](docs/figures/concept_figure.svg). The
+forward-looking expansion roadmap (fusion, corrective grading, graph index,
+agentic controller, cache path, self-critique — each a pluggable stage around
+the immutable CAG core) is [`docs/ROADMAP.md`](docs/ROADMAP.md).
+
+---
+
+## Materials and Methods
+
+How the system is built, how to install and run it, and how every number in
+this repository is reproduced. The formal methods write-up — including the
+pre-registered metric and significance-test defaults — is
+[`docs/METHODS.md`](docs/METHODS.md); the integrity rules every contribution
+follows are in [CONTRIBUTING.md](CONTRIBUTING.md) and
+[`docs/INTEGRITY.md`](docs/INTEGRITY.md).
+
+### What this repository contains
 
 | | |
 |---|---|
@@ -33,7 +61,7 @@ selection, run end to end on a real 55-question benchmark with real models
 
 ---
 
-## The system, as actually implemented
+### The system, as actually implemented
 
 ```
 question
@@ -63,7 +91,7 @@ question
 | `HybridRAGCAG` | `__call__(questions, gold_answers=None)` | full pipeline; answer in `result["final_answers"]` |
 | `HybridRAGCAG` | `compute_losses(...)` | `λ_gen·L_gen + λ_contrastive·L_contrastive + λ_diversity·L_div` |
 
-### Three things this repository does **not** implement
+#### Three things this repository does **not** implement
 
 Naming in a research repo is a claim, so these are stated rather than left to be discovered:
 
@@ -79,7 +107,77 @@ Naming in a research repo is a claim, so these are stated rather than left to be
 
 ---
 
-## Measurements
+### Quick start
+
+```bash
+git clone https://github.com/hwilner/hybrid-rag-cag-framework.git
+cd hybrid-rag-cag-framework
+python -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
+```
+
+The real system needs torch, sentence-transformers, FAISS and a ~1.6 GB BART-large checkpoint:
+
+```python
+from hybrid_rag_cag_system import HybridRAGCAG, HybridConfig
+
+model = HybridRAGCAG(HybridConfig())              # all-mpnet-base-v2 + bart-large
+model.retriever.build_index(["Paris is the capital of France.", ...])
+
+result = model(questions=["What is the capital of France?"])
+print(result["final_answers"])
+```
+
+The baselines and the benchmark diagnostics need only numpy + scikit-learn:
+
+```bash
+pip install numpy scikit-learn scipy
+python src/run_honest_evaluation.py     # seconds, CPU-only, writes results/verified_tier2.json
+```
+
+#### Real training
+
+`HybridRAGCAG.compute_generation_loss` is **deprecated** — it returns a F1-derived constant that
+cannot train (a constant wearing a `grad` flag; `backward()` succeeds while every parameter stays
+at initialisation). See [`docs/INTEGRITY.md`](docs/INTEGRITY.md) §5. Use the real loss:
+
+```python
+from trainable_losses import DifferentiableLoss
+
+loss_fn = DifferentiableLoss(model.generator.model, model.generator.tokenizer)
+loss = loss_fn.generation_loss(["What is the capital of France?"], ["Paris"])
+loss.backward()          # populates .grad on 91/91 generator parameters; total |grad| = 76.17
+```
+
+`tests/test_loss_differentiable.py` asserts this, so the defect cannot silently return.
+
+#### Reproducing everything
+
+```bash
+python src/run_honest_evaluation.py    # lexical baselines + oracle ceiling
+python src/diagnose_failures.py        # context recall, dead zones, question clusters
+python src/diagnose_generator.py       # prompt-echo diagnosis
+python src/ceiling_test.py             # what a fixed reader would unlock
+python src/real_ablation.py --branch main --out results/ablation_main.json
+python tools/check_integrity.py        # dependency-independent checks, 5/5 pass
+pytest tests/ -q                       # unit tests (the torch-dependent part is skipped without torch)
+```
+
+Each of the three scripts that measure the pipeline finds the benchmark through
+`src/dataset_loader.py` and defaults to the checkout it lives in, so every command above
+runs from a clean clone with no environment setup.
+
+Items requiring torch, a GPU-scale memory budget, or network access are recorded as **NOT RUN**
+in [`results/RESULTS.md`](results/RESULTS.md) rather than estimated.
+
+---
+
+## Results
+
+The paper-style results section — the findings stated with their measured
+numbers, controls and captions — is [`docs/RESULTS.md`](docs/RESULTS.md); the
+complete record (every measurement, every command, and what was *not* run) is
+[`results/RESULTS.md`](results/RESULTS.md).
 
 ### 1. Real ablation — the actual system, 55 questions, n = 55 per arm
 
@@ -149,7 +247,7 @@ finding. The meaningful comparison is the three rows above it.*
 
 ---
 
-## Why it fails — diagnosis, not just a number
+### Why it fails — diagnosis, not just a number
 
 Reproduce: `python src/diagnose_failures.py` → `results/diagnosis.json`
 
@@ -212,71 +310,6 @@ a metric artefact, not a quality difference.
 5. **Drop or redefine the CAG arm.** Without retrieval its containment is 0.0182; it cannot work
    by construction.
 6. **Fix or remove the contrastive selection layer.** 2.5× wall clock, *p* = 0.568.
-
----
-
-## Quick start
-
-```bash
-git clone https://github.com/hwilner/hybrid-rag-cag-framework.git
-cd hybrid-rag-cag-framework
-python -m venv venv && source venv/bin/activate
-pip install -r requirements.txt
-```
-
-The real system needs torch, sentence-transformers, FAISS and a ~1.6 GB BART-large checkpoint:
-
-```python
-from hybrid_rag_cag_system import HybridRAGCAG, HybridConfig
-
-model = HybridRAGCAG(HybridConfig())              # all-mpnet-base-v2 + bart-large
-model.retriever.build_index(["Paris is the capital of France.", ...])
-
-result = model(questions=["What is the capital of France?"])
-print(result["final_answers"])
-```
-
-The baselines and the benchmark diagnostics need only numpy + scikit-learn:
-
-```bash
-pip install numpy scikit-learn scipy
-python src/run_honest_evaluation.py     # seconds, CPU-only, writes results/verified_tier2.json
-```
-
-### Real training
-
-`HybridRAGCAG.compute_generation_loss` is **deprecated** — it returns a F1-derived constant that
-cannot train (a constant wearing a `grad` flag; `backward()` succeeds while every parameter stays
-at initialisation). See [`docs/INTEGRITY.md`](docs/INTEGRITY.md) §5. Use the real loss:
-
-```python
-from trainable_losses import DifferentiableLoss
-
-loss_fn = DifferentiableLoss(model.generator.model, model.generator.tokenizer)
-loss = loss_fn.generation_loss(["What is the capital of France?"], ["Paris"])
-loss.backward()          # populates .grad on 91/91 generator parameters; total |grad| = 76.17
-```
-
-`tests/test_loss_differentiable.py` asserts this, so the defect cannot silently return.
-
-### Reproducing everything
-
-```bash
-python src/run_honest_evaluation.py    # lexical baselines + oracle ceiling
-python src/diagnose_failures.py        # context recall, dead zones, question clusters
-python src/diagnose_generator.py       # prompt-echo diagnosis
-python src/ceiling_test.py             # what a fixed reader would unlock
-python src/real_ablation.py --branch main --out results/ablation_main.json
-python tools/check_integrity.py        # dependency-independent checks, 5/5 pass
-pytest tests/ -q                       # unit tests (the torch-dependent part is skipped without torch)
-```
-
-Each of the three scripts that measure the pipeline finds the benchmark through
-`src/dataset_loader.py` and defaults to the checkout it lives in, so every command above
-runs from a clean clone with no environment setup.
-
-Items requiring torch, a GPU-scale memory budget, or network access are recorded as **NOT RUN**
-in [`results/RESULTS.md`](results/RESULTS.md) rather than estimated.
 
 ---
 
