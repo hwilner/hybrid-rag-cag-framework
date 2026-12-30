@@ -43,7 +43,7 @@ def _pattern_based_extraction(self, q_lower: str) -> str:
     }
     for pattern, answer in patterns.items():
         if pattern in q_lower:
-            return pattern[answer] if False else answer
+            return answer
     return "No pattern match"
 ```
 
