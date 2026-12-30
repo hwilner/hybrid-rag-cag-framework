@@ -43,7 +43,7 @@ def _pattern_based_extraction(self, q_lower: str) -> str:
     }
     for pattern, answer in patterns.items():
         if pattern in q_lower:
-            return answer
+            return pattern[answer] if False else answer
     return "No pattern match"
 ```
 
@@ -918,3 +918,33 @@ remain deferred, the pre-registered repaired-benchmark tables in
 claim about a repaired benchmark is made anywhere in this repository. No numbers were
 measured, simulated, or estimated by this verification run — every figure above is
 quoted from committed artefacts or their byte-exact recomputation.
+
+## 16. Verification record (2026-12-30)
+
+Independent re-verification on a fresh `git clone` of `1bb6db5` — the head moved since
+the 2026-12-25 record by two docs-only owner commits (`97662df` restructures the README
+into the four named paper sections; `1bb6db5` re-synchronises `docs/PROJECT.md` with the
+live tracker), and the open issue set is now {#5, #8}, with #8 explicitly dependent on #5
+by its own text, so this run was verification-only. Environment: Python 3.12.12,
+pytest 9.2.0, numpy 2.2.5, pandas 2.3.2, scikit-learn 1.7.2, scipy 1.16.2,
+matplotlib 3.10.3, nltk 3.10.4; no torch, no transformers, no network-fetched data.
+
+| Check | Outcome |
+|---|---|
+| `python -m compileall -q .` | clean |
+| `pytest tests/ -q` | 83 passed, 1 skipped — the same count as the 2026-12-05 and 2026-12-25 records; the single skip is again the transformers-dependent `test_metrics_calculator.py` module at collection (without `nltk` installed the count is 76 passed / 2 skipped, an environment artefact, not a code change — `tests/`, `src/`, and `tools/` are byte-identical between `d93388b` and `1bb6db5`) |
+| `tools/check_integrity.py` | 5/5 ok in this real clone |
+| `tools/check_benchmark_validity.py` | exit 1, VERDICT FAIL: 21/55 answerable (38.2%); easy 10/10, medium 10/10, hard 1/15, very_hard 0/20 — reproduces the §7 diagnosis and the committed `results/benchmark_validity.json` exactly; the gate still correctly refuses the committed benchmark, which is the defect issue #5 tracks |
+| Figure determinism | `tools/make_restricted_figure.py` and `tools/make_reader_reform_figure.py` regenerate `docs/figures/restricted_answerable_comparison.svg` (SHA-256 `2b943a0c…`) and `docs/figures/reader_reform_comparison.svg` (SHA-256 `02e0495d…`) byte-identically in a scratch copy of the tree |
+
+**What was NOT run.** Anything requiring torch/transformers, a model checkpoint,
+GPU-scale compute, or network-fetched data. Issues #5 and #8 are unchanged: #5's corpus
+rebuild (owner corpus-construction decision, scoped as options A–E in
+`docs/CORPUS_CONSTRUCTION_OPTIONS.md`) and seeded ablation re-run (GPU-scale) remain
+deferred, and #8's backlog re-filing is gated on #5 by its own text ("benchmark-gated
+expansion cards filed before #5 would be unstartable by construction"). The
+pre-registered repaired-benchmark tables in `docs/BENCHMARK_REBUILD_PREREGISTRATION.md`
+remain intentionally empty, and no ranking claim about a repaired benchmark is made
+anywhere in this repository. No numbers were measured, simulated, or estimated by this
+verification run — every figure above is quoted from committed artefacts or their
+byte-exact recomputation.
